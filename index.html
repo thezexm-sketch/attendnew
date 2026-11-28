@@ -1,242 +1,373 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Classroom Attendance</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: #f4f6f8;
-            padding: 20px;
-            max-width: 480px;
-            margin: auto;
-        }
-
-        .card {
-            background: white;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            padding: 24px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-        }
-
-        .instructions {
-            background: #e8f0fe;
-            border-left: 4px solid #1a73e8;
-            padding: 12px;
-            margin-bottom: 20px;
-            font-size: 14px;
-            line-height: 1.5;
-            border-radius: 0 4px 4px 0;
-        }
-
-        .field {
-            margin-bottom: 16px;
-        }
-
-        label {
-            display: block;
-            font-weight: 600;
-            margin-bottom: 6px;
-            font-size: 14px;
-        }
-
-        input {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            box-sizing: border-box;
-            font-size: 15px;
-        }
-
-        button {
-            width: 100%;
-            padding: 12px;
-            background: #1a73e8;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        #status {
-            margin-top: 15px;
-            font-size: 14px;
-            font-weight: 600;
-        }
-
-        #qrSection {
-            display: none;
-            text-align: center;
-            margin-top: 20px;
-            padding-top: 20px;
-            border-top: 1px solid #eee;
-        }
-
-        #qrcode {
-            display: inline-block;
-            margin: 15px 0;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Attendance System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --ink: #0e2918;
+    --muted: #3b6b4e;
+    --line: #c2dec9;
+    --bg: #eef7f0;
+    --card: #89CFF0;
+    --accent: #198754;
+    --accent-hover: #146c43;
+    --ok: #137a45;
+    --okbg: #d8f3e5;
+    --bad: #2e6644;
+    --badbg: #e2f0e7;
+    --wait: #38761d;
+    --waitbg: #e9f5e1;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px; min-height: 100vh; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px; line-height: 1.5; display: flex; justify-content: center; align-items: flex-start;
+  }
+  .card {
+    width: 100%; max-width: 430px; background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 22px; margin: auto; box-shadow: 0 4px 14px rgba(25, 135, 84, 0.08);
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; color: var(--ink); }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 5px; color: var(--ink); }
+  .hint { font-weight: 400; color: var(--muted); }
+  input, select {
+    width: 100%; padding: 11px 12px; font-size: 16px; color: var(--ink); background: #fff;
+    border: 1px solid var(--line); border-radius: 8px;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  button {
+    width: 100%; margin-top: 20px; padding: 13px; font-size: 16px; font-weight: 600;
+    color: #fff; background: var(--accent); border: 0; border-radius: 8px; cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  button:hover { background: var(--accent-hover); }
+  button:disabled { background: #9bbfa6; cursor: not-allowed; }
+  button.link {
+    background: none; color: var(--accent); border: 1px solid var(--line); margin-top: 10px;
+  }
+  button.link:hover { background: #eef7f0; }
+  .pill { display: flex; gap: 9px; align-items: center; font-size: 14px; padding: 10px 12px; border-radius: 8px; margin-top: 16px; }
+  .pill.ok { background: var(--okbg); color: var(--ok); }
+  .pill.bad { background: var(--badbg); color: var(--bad); }
+  .pill.wait { background: var(--waitbg); color: var(--wait); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+  .pill.wait .dot { animation: blink 1.1s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .msg { font-size: 14px; margin-top: 16px; text-align: center; min-height: 20px; font-weight: 500; }
+  #qrbox { display: none; margin-top: 20px; text-align: center; }
+  #qrcode { display: flex; justify-content: center; padding: 14px 0; }
+  .window { font-size: 14px; color: var(--muted); background: #f2faf4; border: 1px solid var(--line); border-radius: 8px; padding: 10px; text-align: left; }
+  .urlbox { font-size: 12px; color: var(--muted); word-break: break-all; margin-top: 10px; }
+  .instructions {
+    background: #f2faf4; border-left: 4px solid var(--accent);
+    padding: 12px; margin: 0 0 6px; font-size: 14px; line-height: 1.5;
+    border-radius: 0 8px 8px 0;
+  }
+  .instructions ol { margin: 8px 0 0; padding-left: 20px; }
+  .instructions a { color: var(--accent-hover); }
+</style>
 </head>
-
 <body>
 
-    <div class="card">
-        <!-- TEACHER VIEW (Shown when no ?sheetId= in URL) -->
-        <div id="teacherView" style="display: none;">
-            <h2 style="margin-top:0; color:#1a73e8;">Attendance Setup Portal</h2>
-            <div class="instructions">
-                <strong>Instructions:</strong>
-                <ol style="margin: 8px 0 0 0; padding-left: 20px;">
-                    <li>Create a new blank <a href="https://sheets.new" target="_blank">Google Sheet</a>.</li>
-                    <li>Click <strong>Share</strong> and add the administrator's email as an <strong>Editor</strong>.
-                    </li>
-                    <li>Paste your Google Sheet link below and click <strong>Generate QR Code</strong>.</li>
-                </ol>
-            </div>
+<div class="card">
+  <!-- TEACHER VIEW -->
+  <div id="teacherView" hidden>
+    <h1>Create Attendance QR</h1>
+    <p class="sub">Set up session for your sheet.</p>
 
-            <div class="field">
-                <label>Paste Your Google Sheet Link:</label>
-                <input type="text" id="sheetInput" placeholder="https://docs.google.com/spreadsheets/d/.../edit"
-                    required>
-            </div>
-
-            <button onclick="generateTeacherQR()">Generate Classroom QR Code</button>
-
-            <div id="qrSection">
-                <h3>Scan to Mark Attendance</h3>
-                <div id="qrcode"></div>
-                <p style="font-size: 13px; color: #555;">Project this QR code on the lecture screen.</p>
-            </div>
-        </div>
-
-        <!-- STUDENT VIEW (Shown when scanning QR code) -->
-        <div id="studentView" style="display: none;">
-            <h2 style="margin-top:0;">Attendance</h2>
-
-            <div class="field">
-                <label>Student ID:</label>
-                <input type="text" id="studentId" placeholder="e.g., 20241089" required>
-            </div>
-
-            <div class="field">
-                <label>Full Name:</label>
-                <input type="text" id="studentName" placeholder="e.g., Alex Johnson" required>
-            </div>
-
-            <div class="field">
-                <label>Group Number:</label>
-                <input type="text" id="studentGroup" placeholder="e.g., Group 3 or Section B" required>
-            </div>
-
-            <button id="submitBtn" onclick="submitAttendance()">Submit Attendance</button>
-            <div id="status"></div>
-        </div>
+    <div class="instructions">
+      <strong>Instructions:</strong>
+      <ol>
+        <li>Create a new blank <a href="https://sheets.new" target="_blank" rel="noopener">Google Sheet</a>.</li>
+        <li>Click <strong>Share</strong> and add <strong>YOUR_ADMIN_EMAIL@gmail.com</strong> as an <strong>Editor</strong>.</li>
+        <li>Paste the sheet link below and click <strong>Create QR Code</strong>.</li>
+      </ol>
     </div>
 
-    <script>
-        // Paste your Apps Script Web App URL here:
-        const CENTRAL_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw2r6H-uQvYVVUR2kT6oMDzWfdKJeCOxtlhSqv6EKQQs6cfuXegUqA-KShWu-NvsgKc/exec";
+    <label for="sheetInput">Google Sheet Link</label>
+    <input type="text" id="sheetInput" placeholder="https://docs.google.com/spreadsheets/d/.../edit" autocomplete="off">
 
-        const urlParams = new URLSearchParams(window.location.search);
-        const TARGET_SHEET_ID = urlParams.get('sheetId');
+    <label for="startTime">Opens <span class="hint">(optional)</span></label>
+    <input type="datetime-local" id="startTime">
 
-        window.onload = function () {
-            if (!TARGET_SHEET_ID) {
-                document.getElementById("teacherView").style.display = "block";
-            } else {
-                document.getElementById("studentView").style.display = "block";
-            }
-        };
+    <label for="endTime">Closes <span class="hint">(optional)</span></label>
+    <input type="datetime-local" id="endTime">
 
-        // Teacher QR Generator
-        function extractSheetId(input) {
-            input = input.trim();
-            const match = input.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-            return match ? match[1] : input;
+    <button id="genBtn">Create QR Code</button>
+
+    <div id="qrbox">
+      <div id="qrcode"></div>
+      <div class="window" id="windowInfo"></div>
+      <div class="urlbox" id="studentLink"></div>
+      <button class="link" id="copyBtn">Copy Student Link</button>
+    </div>
+  </div>
+
+  <!-- STUDENT VIEW -->
+  <div id="studentView" hidden>
+    <h1>Record Attendance</h1>
+    <p class="sub" id="sessionSub">Checking session availability…</p>
+
+    <form id="form" novalidate>
+      <label for="studentId">Student ID</label>
+      <input type="text" id="studentId" placeholder="e.g., 20241089" required autocomplete="off">
+
+      <label for="name">Full Name (Arabic)</label>
+      <input type="text" id="name" dir="rtl" minlength="3" required>
+
+      <label for="groupInput">Group</label>
+      <input
+        type="text"
+        id="groupInput"
+        placeholder="Enter your group or section"
+        required
+        autocomplete="off">
+
+      <div class="pill wait" id="locPill">
+        <span class="dot"></span><span id="locText">Detecting GPS location…</span>
+      </div>
+      <button class="link" id="retryLoc" type="button" hidden>Retry Location</button>
+
+      <button type="submit" id="submitBtn" disabled>Submit Attendance</button>
+    </form>
+
+    <p class="msg" id="msg"></p>
+  </div>
+</div>
+
+<script>
+// الصق هنا رابط الـ Web App (/exec) بتاعك
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz2IfmRMJejfVzePOeXPjTWxVBJ-W5_26Pv3vvayQ18omSS4A6at59fXkmDyhbgLrUt/exec";
+
+const params  = new URLSearchParams(location.search);
+const sheetId = params.get("sheetId");
+const $ = id => document.getElementById(id);
+
+if (sheetId) {
+  $("studentView").hidden = false;
+  startStudent();
+} else {
+  $("teacherView").hidden = false;
+  startTeacher();
+}
+
+/* ================= TEACHER LOGIC ================= */
+
+function startTeacher() {
+  $("genBtn").addEventListener("click", createQR);
+  $("copyBtn").addEventListener("click", () => {
+    navigator.clipboard.writeText($("copyBtn").dataset.url || "").then(() => {
+      $("copyBtn").textContent = "Copied!";
+      setTimeout(() => $("copyBtn").textContent = "Copy Student Link", 1500);
+    });
+  });
+}
+
+function extractSheetId(v) {
+  const m = v.match(/\/d\/([a-zA-Z0-9-_]{20,})/);
+  return m ? m[1] : v.trim();
+}
+
+async function createQR() {
+  const btn = $("genBtn");
+  const raw = $("sheetInput").value.trim();
+  if (!raw) return alert("Please provide a sheet link.");
+
+  const id = extractSheetId(raw);
+  const sVal = $("startTime").value;
+  const eVal = $("endTime").value;
+  let start = 0, end = 0;
+
+  if (sVal && eVal) {
+    start = new Date(sVal).getTime();
+    end = new Date(eVal).getTime();
+    if (isNaN(start) || isNaN(end)) return alert("Invalid date/time input.");
+    if (end <= start) return alert("Closing time must be after opening time.");
+  } else if (sVal || eVal) {
+    return alert("Specify both start and end time, or leave both empty.");
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Setting up session…";
+
+  try {
+    const url = `${APPS_SCRIPT_URL}?action=create&sheetId=${encodeURIComponent(id)}&start=${start}&end=${end}`;
+    const r = await fetch(url, { redirect: "follow" });
+    const res = await r.json();
+
+    if (res.status === "error") throw new Error(res.message);
+
+    let studentUrl = `${location.origin}${location.pathname}?sheetId=${encodeURIComponent(id)}`;
+    let info = "Open session (no time expiration set).";
+    if (res.mode === "timed") {
+      info = `Opens: ${new Date(start).toLocaleString()}<br>Closes: ${new Date(end).toLocaleString()}`;
+    }
+
+    $("qrcode").innerHTML = "";
+    new QRCode($("qrcode"), { text: studentUrl, width: 200, height: 200 });
+    $("windowInfo").innerHTML = info;
+    $("studentLink").textContent = studentUrl;
+    $("copyBtn").dataset.url = studentUrl;
+    $("qrbox").style.display = "block";
+  } catch (err) {
+    alert(err.message || "Failed to create QR session.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Create QR Code";
+  }
+}
+
+/* ================= STUDENT LOGIC ================= */
+
+let fix = null;
+let sessionOpen = false;
+
+function getDeviceUuid() {
+  let u = localStorage.getItem("att_device_uuid");
+  if (!u) {
+    u = (window.crypto && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+          const r = Math.random() * 16 | 0;
+          return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+        });
+    localStorage.setItem("att_device_uuid", u);
+  }
+  return u;
+}
+
+function setPill(kind, text) {
+  $("locPill").className = "pill " + kind;
+  $("locText").textContent = text;
+}
+
+function updateSubmitState() {
+  $("submitBtn").disabled = !(fix && sessionOpen);
+}
+
+function startLocation() {
+  if (!navigator.geolocation) {
+    setPill("bad", "Geolocation is not supported by your browser.");
+    return;
+  }
+
+  setPill("wait", "Acquiring GPS location…");
+  $("retryLoc").hidden = true;
+
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      fix = {
+        lat: pos.coords.latitude,
+        lon: pos.coords.longitude,
+        acc: pos.coords.accuracy
+      };
+      setPill("ok", "Location ready");
+      updateSubmitState();
+    },
+    err => {
+      setPill("bad", "Location access denied or unavailable. Enable GPS.");
+      $("retryLoc").hidden = false;
+      updateSubmitState();
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+  );
+}
+
+async function checkSession() {
+  try {
+    const res = await fetch(`${APPS_SCRIPT_URL}?action=session&sheetId=${encodeURIComponent(sheetId)}`, { redirect: "follow" });
+    const data = await res.json();
+
+    if (data.status === "open") {
+      sessionOpen = true;
+      $("sessionSub").textContent = "Session is active.";
+    } else {
+      sessionOpen = false;
+      $("sessionSub").textContent = data.message || "Attendance session is closed.";
+      $("form").hidden = true;
+      showMsg(data.message || "Session closed.", "bad");
+    }
+  } catch (e) {
+    sessionOpen = true;
+    $("sessionSub").textContent = "Fill details and submit.";
+  }
+  updateSubmitState();
+}
+
+function showMsg(text, kind) {
+  const m = $("msg");
+  m.textContent = text;
+  m.style.color = kind === "ok" ? "var(--ok)" : "var(--bad)";
+}
+
+function startStudent() {
+  startLocation();
+  checkSession();
+
+  $("retryLoc").addEventListener("click", () => startLocation());
+
+  $("form").addEventListener("submit", async e => {
+    e.preventDefault();
+
+    if (!fix) {
+      showMsg("GPS fix required before submitting.", "bad");
+      return;
+    }
+
+    const btn = $("submitBtn");
+    const studentId = $("studentId").value.trim();
+    const name = $("name").value.trim();
+    const group = $("groupInput").value.trim();
+
+    if (!studentId || name.length < 3 || !group) {
+      showMsg("Please fill out all fields properly.", "bad");
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Recording…";
+    showMsg("", "");
+
+    try {
+      const response = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          sheetId: sheetId,
+          studentId: studentId,
+          name: name,
+          group: group,
+          latitude: fix.lat,
+          longitude: fix.lon,
+          accuracy: fix.acc,
+          deviceUuid: getDeviceUuid()
+        })
+      });
+
+      const res = await response.json();
+      if (res.status === "success") {
+        showMsg(res.message, "ok");
+        $("form").hidden = true;
+      } else {
+        showMsg(res.message, "bad");
+        if (!["duplicate", "duplicate_device", "expired", "not_started"].includes(res.status)) {
+          btn.disabled = false;
         }
-
-        function generateTeacherQR() {
-            const rawInput = document.getElementById("sheetInput").value;
-            const sheetId = extractSheetId(rawInput);
-
-            if (!sheetId) {
-                alert("Please paste a valid Google Sheet link.");
-                return;
-            }
-
-            const qrUrl = window.location.origin + window.location.pathname + `?sheetId=${sheetId}`;
-            const qrContainer = document.getElementById("qrcode");
-            qrContainer.innerHTML = "";
-            new QRCode(qrContainer, { text: qrUrl, width: 256, height: 256 });
-            document.getElementById("qrSection").style.display = "block";
-        }
-
-        // Student Form Submission
-        function submitAttendance() {
-            const status = document.getElementById("status");
-            const studentId = document.getElementById("studentId").value.trim();
-            const name = document.getElementById("studentName").value.trim();
-            const group = document.getElementById("studentGroup").value.trim();
-
-            if (!studentId || !name || !group) {
-                status.textContent = "Please fill in all fields.";
-                status.style.color = "red";
-                return;
-            }
-
-            status.textContent = "Recording GPS location...";
-            status.style.color = "#444";
-
-            navigator.geolocation.getCurrentPosition(
-                (pos) => {
-                    status.textContent = "Submitting attendance...";
-
-                    const payload = JSON.stringify({
-                        sheetId: TARGET_SHEET_ID,
-                        studentId: studentId,
-                        name: name,
-                        group: group,
-                        latitude: pos.coords.latitude,
-                        longitude: pos.coords.longitude
-                    });
-
-                    fetch(CENTRAL_SCRIPT_URL, {
-                        method: "POST",
-                        mode: "no-cors",
-                        headers: {
-                            "Content-Type": "application/x-www-form-urlencoded"
-                        },
-                        body: payload
-                    })
-                        .then(() => {
-                            status.textContent = "Attendance marked successfully!";
-                            status.style.color = "green";
-                            document.getElementById("studentId").value = "";
-                            document.getElementById("studentName").value = "";
-                            document.getElementById("studentGroup").value = "";
-                            document.getElementById("submitBtn").disabled = true;
-                        })
-                        .catch(() => {
-                            status.textContent = "Submission failed. Please check connection and retry.";
-                            status.style.color = "red";
-                        });
-                },
-                (err) => {
-                    status.textContent = "Location permission is required to submit. Please allow GPS.";
-                    status.style.color = "red";
-                },
-                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-            );
-        }
-    </script>
+      }
+    } catch (err) {
+      showMsg("Network error during submission. Try again.", "bad");
+      btn.disabled = false;
+    } finally {
+      btn.textContent = "Submit Attendance";
+    }
+  });
+}
+</script>
 </body>
-
 </html>
